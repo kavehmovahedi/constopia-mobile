@@ -1,0 +1,10 @@
+{
+  "_INSTRUCTIONS": "Download google-services.json from Firebase Console",
+  "_NOTE": "1. Go to Firebase Console (https://console.firebase.google.com)",
+  "_STEP1": "2. Select your project or create a new one",
+  "_STEP2": "3. Click the gear icon > Project settings",
+  "_STEP3": "4. Under 'Your apps', click the Android icon to add Android app",
+  "_STEP4": "5. Register with package name: com.constopia.app",
+  "_STEP5": "6. Download google-services.json and replace this file",
+  "_RENAME": "Rename this file to google-services.json after adding your config"
+}

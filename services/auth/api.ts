@@ -3,9 +3,8 @@
  * Handles login, register, logout, and user data fetching.
  */
 
-import * as Device from 'expo-device';
-import { Platform } from 'react-native';
 import { apiClient, setAuthToken, clearAuthToken } from '../api';
+import { getDeviceName } from './device-name';
 import type {
   LoginRequest,
   LoginResponse,
@@ -16,26 +15,6 @@ import type {
 } from './types';
 
 /**
- * Get a descriptive device name for the token
- */
-function getDeviceName(): string {
-  const deviceName = Device.deviceName;
-  const modelName = Device.modelName;
-  const osName = Platform.OS === 'ios' ? 'iOS' : 'Android';
-  const osVersion = Platform.Version;
-  
-  if (deviceName) {
-    return `${deviceName} (${osName} ${osVersion})`;
-  }
-  
-  if (modelName) {
-    return `${modelName} (${osName} ${osVersion})`;
-  }
-  
-  return `Mobile ${osName} ${osVersion}`;
-}
-
-/**
  * Login with email and password.
  * Returns the auth token on success.
  */
@@ -43,7 +22,9 @@ export async function login(credentials: LoginRequest): Promise<LoginResponse> {
   const response = await apiClient.post<LoginResponse>('/auth/token', {
     ...credentials,
     device_name: credentials.device_name || getDeviceName(),
-  });
+  })
+
+  console.log('Login response:', response);
   
   // Store the token securely
   await setAuthToken(response.data.token);

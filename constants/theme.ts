@@ -8,7 +8,7 @@ import { Platform } from 'react-native';
 
 // Brand colors
 const brandPrimary = '#ffd550';
-const brandPrimaryDark = '#e6c049'; // Slightly darker for dark mode accents
+const brandPrimaryDark = '#e6c049';
 const brandSecondary = '#1a1a1a';
 
 export const Colors = {

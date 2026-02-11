@@ -11,9 +11,7 @@ import { setupErrorHandler } from './error-handler';
 export const AUTH_TOKEN_KEY = 'auth_token';
 
 // API base URL - configure based on environment
-const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:8000/api' 
-  : 'https://api.constopia.com/api';
+const API_BASE_URL = 'https://app.constopia.com/api';
 
 // Create axios instance
 export const apiClient = axios.create({

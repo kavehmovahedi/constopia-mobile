@@ -29,7 +29,7 @@ export function OfflineBanner({
   const insets = useSafeAreaInsets();
   
   const [isDismissed, setIsDismissed] = useState(false);
-  const [slideAnim] = useState(new Animated.Value(-100));
+  const [slideAnim] = useState(new Animated.Value(0));
   
   // Show banner when offline
   const shouldShow = !isOnline && !isDismissed;
@@ -44,23 +44,32 @@ export function OfflineBanner({
   // Animate banner
   useEffect(() => {
     Animated.spring(slideAnim, {
-      toValue: shouldShow ? 0 : -100,
+      toValue: shouldShow ? 1 : 0,
       useNativeDriver: true,
       tension: 50,
       friction: 10,
     }).start();
   }, [shouldShow, slideAnim]);
   
-  if (isOnline && isDismissed) {
+  // Don't render at all when online
+  if (isOnline && !shouldShow) {
     return null;
   }
+  
+  // Calculate the total height to slide off-screen
+  const bannerHeight = insets.top + Spacing.sm + 44 + Spacing.sm; // top inset + padding + content + bottom padding
   
   return (
     <Animated.View
       style={[
         styles.container,
         {
-          transform: [{ translateY: slideAnim }],
+          transform: [{
+            translateY: slideAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-bannerHeight, 0],
+            }),
+          }],
           paddingTop: insets.top + Spacing.sm,
         },
       ]}

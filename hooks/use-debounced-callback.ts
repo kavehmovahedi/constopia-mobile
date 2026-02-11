@@ -1,11 +1,10 @@
 /**
- * Custom hook for debounced callbacks using TanStack Pacer.
+ * Custom hook for debounced callbacks.
  * Useful for search inputs, autocomplete, and any input that shouldn't
  * trigger an action on every keystroke.
  */
 
 import { useCallback, useRef, useEffect, useState } from 'react';
-import { debounce } from '@tanstack/pacer';
 
 interface UseDebouncedCallbackOptions {
   /**
@@ -20,18 +19,6 @@ interface UseDebouncedCallbackOptions {
    * @default false
    */
   leading?: boolean;
-  
-  /**
-   * If true, the callback will be executed at the end of the wait period.
-   * @default true
-   */
-  trailing?: boolean;
-}
-
-interface DebouncedFunction<TArgs extends unknown[]> {
-  (...args: TArgs): void;
-  cancel: () => void;
-  flush: () => void;
 }
 
 /**
@@ -39,7 +26,7 @@ interface DebouncedFunction<TArgs extends unknown[]> {
  * 
  * @example
  * ```tsx
- * const { call: searchApi } = useDebouncedCallback(
+ * const { call: searchApi, cancel } = useDebouncedCallback(
  *   (query: string) => fetchSearchResults(query),
  *   { wait: 300 }
  * );
@@ -58,42 +45,70 @@ export function useDebouncedCallback<TArgs extends unknown[]>(
   /** Flush and execute the pending invocation immediately */
   flush: () => void;
 } {
-  const { wait = 300, leading = false, trailing = true } = options;
+  const { wait = 300, leading = false } = options;
   
   // Keep a stable reference to the latest callback
   const callbackRef = useRef(callback);
   callbackRef.current = callback;
   
-  // Create the debounced function
-  const debouncedFnRef = useRef<DebouncedFunction<TArgs> | null>(null);
+  // Track the timeout and pending args
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingArgsRef = useRef<TArgs | null>(null);
+  const hasLeadingCalledRef = useRef(false);
   
-  // Initialize/update debounced function when options change
+  // Cleanup on unmount
   useEffect(() => {
-    debouncedFnRef.current = debounce(
-      (...args: TArgs) => callbackRef.current(...args),
-      {
-        wait,
-        leading,
-        trailing,
-      }
-    ) as DebouncedFunction<TArgs>;
-    
     return () => {
-      debouncedFnRef.current?.cancel();
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
     };
-  }, [wait, leading, trailing]);
-  
-  const call = useCallback((...args: TArgs) => {
-    debouncedFnRef.current?.(...args);
   }, []);
   
   const cancel = useCallback(() => {
-    debouncedFnRef.current?.cancel();
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+    }
+    pendingArgsRef.current = null;
+    hasLeadingCalledRef.current = false;
   }, []);
   
   const flush = useCallback(() => {
-    debouncedFnRef.current?.flush();
+    if (timeoutRef.current && pendingArgsRef.current) {
+      clearTimeout(timeoutRef.current);
+      timeoutRef.current = null;
+      callbackRef.current(...pendingArgsRef.current);
+      pendingArgsRef.current = null;
+      hasLeadingCalledRef.current = false;
+    }
   }, []);
+  
+  const call = useCallback((...args: TArgs) => {
+    pendingArgsRef.current = args;
+    
+    // Handle leading edge
+    if (leading && !hasLeadingCalledRef.current) {
+      hasLeadingCalledRef.current = true;
+      callbackRef.current(...args);
+      return;
+    }
+    
+    // Clear existing timeout
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+    
+    // Set new timeout for trailing edge
+    timeoutRef.current = setTimeout(() => {
+      if (pendingArgsRef.current) {
+        callbackRef.current(...pendingArgsRef.current);
+        pendingArgsRef.current = null;
+      }
+      hasLeadingCalledRef.current = false;
+      timeoutRef.current = null;
+    }, wait);
+  }, [wait, leading]);
   
   return { call, cancel, flush };
 }

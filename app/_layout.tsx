@@ -1,27 +1,29 @@
-import { useEffect, useState } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack, router, useSegments } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
-import Toast from 'react-native-toast-message';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import 'react-native-reanimated';
+import Toast from 'react-native-toast-message';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
-import { Colors } from '@/constants/theme';
 import { ErrorBoundary } from '@/components/error-boundary';
-import { OfflineBanner } from '@/components/ui/offline-banner';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
-import { useAuthStore } from '@/stores/auth-store';
-import { useNetworkStore } from '@/stores/network-store';
+import { OfflineBanner } from '@/components/ui/offline-banner';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { initI18n } from '@/i18n';
 import {
-  configureNotificationHandler,
-  setupNotificationChannels,
-  setupExpoNotificationListeners,
-  setupNotifeeForgroundHandler,
-  setOnNotificationPress,
-  getInitialNotification,
+    configureNotificationHandler,
+    getInitialNotification,
+    setOnNotificationPress,
+    setupExpoNotificationListeners,
+    setupNotifeeForgroundHandler,
+    setupNotificationChannels,
 } from '@/services/notifications';
 import { registerDeviceForPushNotifications } from '@/services/notifications/register';
+import { useAuthStore } from '@/stores/auth-store';
+import { useNetworkStore } from '@/stores/network-store';
 
 // Keep splash screen visible while we check auth
 SplashScreen.preventAutoHideAsync();
@@ -86,6 +88,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const navigationTheme = useNavigationTheme();
+  const { t } = useTranslation('common');
   
   // Auth state
   const { hydrate, isHydrated, isAuthenticated } = useAuthStore();
@@ -100,6 +103,8 @@ export default function RootLayout() {
   useEffect(() => {
     async function prepare() {
       try {
+        await initI18n();
+
         // Hydrate auth state from secure storage
         await hydrate();
         
@@ -174,7 +179,7 @@ export default function RootLayout() {
     return (
       <LoadingSpinner
         fullScreen
-        message="Loading..."
+        message={t('loading')}
       />
     );
   }
